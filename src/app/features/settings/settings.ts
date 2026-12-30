@@ -3,6 +3,7 @@ import { inputValue } from '../../shared/ui/dom';
 import { Switch } from '../../shared/ui/switch';
 import { ConfirmSheet } from '../../shared/ui/confirm-sheet';
 import { RouterLink } from '@angular/router';
+import { QaReview } from '../../qa/qa-review';
 import { I18nService } from '../../core/i18n/i18n.service';
 import { SettingsService } from '../../core/repos/settings.service';
 import { ThemeService } from '../../core/theme/theme.service';
@@ -47,6 +48,7 @@ import { SyncConflictReview } from './sync-conflict-review';
 export class SettingsPage {
   protected readonly inputValue = inputValue;
   protected readonly version = APP_VERSION;
+  protected readonly qaReport = inject(QaReview).report;
   protected readonly bugReportUrl =
     'https://docs.google.com/forms/d/e/1FAIpQLSelXiTkj1W9hKmgw1z_fLVFKy_a2bpWDFT8FdSABTLteHxmew/viewform';
   protected readonly updates = inject(UpdateService);

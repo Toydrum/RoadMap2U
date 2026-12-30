@@ -1,5 +1,5 @@
 <div class="container page">
-  <h1>{{ i18n.t().settings.title }}</h1>
+  <h1 data-qa-target="heading">{{ i18n.t().settings.title }}</h1>
 
   <!-- Account -->
   <section class="card block account-overview">
@@ -424,7 +424,7 @@
   </section>
 
   <section class="settings-help" aria-labelledby="settings-help-title">
-    <h2 id="settings-help-title">{{ i18n.t().accountStatus.help }}</h2>
+    <h2 id="settings-help-title" data-qa-target="help">{{ i18n.t().accountStatus.help }}</h2>
     <a class="card block guide-link" routerLink="/guide">
       <img src="icons/logo.svg" alt="" width="44" height="44" />
       <span class="guide-text">
@@ -443,7 +443,7 @@
       <span class="arrow" aria-hidden="true">→</span>
     </a>
 
-    <a class="card block guide-link" [href]="bugReportUrl" target="_blank" rel="noopener">
+    <a class="card block guide-link" [href]="qaReport() ?? bugReportUrl" target="_blank" rel="noopener noreferrer">
       <span class="trail-mark" aria-hidden="true">✍</span>
       <span class="guide-text">
         <strong>{{ i18n.t().settings.reportBugTitle }}</strong>

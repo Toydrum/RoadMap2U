@@ -1,0 +1,36 @@
+[
+  {
+    "id": "home",
+    "path": "/",
+    "title": "Inicio",
+    "controls": [
+      {
+        "id": "hero",
+        "type": "text",
+        "label": "Título principal"
+      },
+      {
+        "id": "start",
+        "type": "link",
+        "label": "Comenzar"
+      }
+    ]
+  },
+  {
+    "id": "settings",
+    "path": "/settings",
+    "title": "Ajustes",
+    "controls": [
+      {
+        "id": "heading",
+        "type": "text",
+        "label": "Título de ajustes"
+      },
+      {
+        "id": "help",
+        "type": "text",
+        "label": "Ayuda"
+      }
+    ]
+  }
+]

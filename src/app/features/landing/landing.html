@@ -56,10 +56,10 @@
       <div class="hero-inner">
         <div class="hero-copy">
           <p class="eyebrow">{{ copy().landing.hero.eyebrow }}</p>
-          <h1 id="hero-title">{{ copy().landing.hero.title }}</h1>
+          <h1 id="hero-title" data-qa-target="hero">{{ copy().landing.hero.title }}</h1>
           <p class="hero-body">{{ copy().landing.hero.body }}</p>
           <div class="hero-actions">
-            <a class="button" routerLink="/account" [queryParams]="signupQueryParams()">{{ copy().landing.hero.primary }}</a>
+            <a class="button" routerLink="/account" data-qa-target="start" [queryParams]="signupQueryParams()">{{ copy().landing.hero.primary }}</a>
             <div class="hero-secondary">
               <a class="text-link" routerLink="/" queryParamsHandling="preserve" fragment="how-it-works">
                 {{ copy().landing.hero.secondary }}
