@@ -53,6 +53,14 @@
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json"
             },
+            "ci-qa-portal": {
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/generated-config.ts",
+                  "with": "tools/fixtures/qa-portal-config.ts"
+                }
+              ]
+            },
             "ci-public-catalog": {
               "fileReplacements": [
                 {
