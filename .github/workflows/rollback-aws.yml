@@ -194,6 +194,32 @@ jobs:
             --output text)"
           test "$CURRENT_BACKEND_RELEASE_SHA" = "$EXPECTED_BACKEND_RELEASE_SHA"
 
+      - name: Withdraw the TEST QA release marker
+        if: ${{ inputs.stage == 'test' }}
+        shell: bash
+        env:
+          SITE_BUCKET: ${{ steps.ssm.outputs.frontend_bucket }}
+          FRONTEND_URL: ${{ steps.ssm.outputs.frontend_url }}
+        run: |
+          set -euo pipefail
+          test "$STAGE" = test
+          test "${FRONTEND_URL%/}" = 'https://test.roadmap2u.com'
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          key='.well-known/qa-release.json'
+          # Fail closed while the site is changing, even for a rollback to older tooling.
+          marker='{}'
+          printf '%s' "$marker" | aws s3 cp - "s3://$SITE_BUCKET/$key" \
+            --content-type 'application/json' --cache-control 'no-store' --only-show-errors
+          for attempt in {1..8}; do
+            if body="$(curl --proto '=https' --silent --fail --max-time 8 --max-filesize 512 \
+                "https://test.roadmap2u.com/$key")" && [[ "$body" == "$marker" ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Could not confirm TEST release marker.' >&2
+          exit 1
+
       - name: Republish assets and versioned mutable entrypoints
         shell: bash
         env:
@@ -245,6 +271,32 @@ jobs:
             --api-base-url "$API_BASE_URL" \
             --cors-origin "$FRONTEND_URL" \
             --recovery-mode "$RECOVERY_MODE"
+
+      - name: Publish and verify the TEST QA release marker
+        if: ${{ inputs.stage == 'test' }}
+        shell: bash
+        env:
+          SITE_BUCKET: ${{ steps.ssm.outputs.frontend_bucket }}
+          FRONTEND_URL: ${{ steps.ssm.outputs.frontend_url }}
+        run: |
+          set -euo pipefail
+          test "$STAGE" = test
+          test "${FRONTEND_URL%/}" = 'https://test.roadmap2u.com'
+          [[ "$RELEASE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          key='.well-known/qa-release.json'
+          version="$(printf 'qa-v1:%s' "$RELEASE_SHA" | sha256sum | cut -d ' ' -f 1)"
+          marker="$(printf '{"schema":1,"stage":"testing","version":"%s"}' "$version")"
+          printf '%s' "$marker" | aws s3 cp - "s3://$SITE_BUCKET/$key" \
+            --content-type 'application/json' --cache-control 'no-store' --only-show-errors
+          for attempt in {1..8}; do
+            if body="$(curl --proto '=https' --silent --fail --max-time 8 --max-filesize 512 \
+                "https://test.roadmap2u.com/$key")" && [[ "$body" == "$marker" ]]; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo 'Could not confirm TEST release marker.' >&2
+          exit 1
 
       - name: Point the stage at the restored release
         shell: bash

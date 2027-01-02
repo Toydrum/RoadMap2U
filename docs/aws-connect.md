@@ -121,6 +121,19 @@ checks out code nor writes AWS state.
    publication.
 6. A release marker and current pointer are written only after the remote
    frontend/API smoke passes.
+7. For TEST only, promotion and rollback use the same public QA marker at
+   `https://test.roadmap2u.com/.well-known/qa-release.json`. Immediately
+   before upload, the workflow writes an empty object and waits for it
+   to be visible. After the PWA and API checks it replaces that object
+   with the exact fields `schema` (1), `stage` (`testing`) and `version`
+   (the lowercase SHA-256 hex digest of UTF-8 `qa-v1:` followed by the
+   frontend release's lowercase, full commit SHA, without a newline).
+   The JSON has `Cache-Control: no-store`. The workflow reads it back from
+   the canonical host before recording success. A missing, stale or empty
+   response cannot confirm the requested release. This marker describes
+   the frontend served to a new visitor, independent of the backend
+   version and any previous PWA an offline device may retain. It grants
+   no access to the site, private reports or release controls.
 
 Publication uploads immutable assets first and the live `index.html` last.
 Mutable PWA files are retained under the release SHA, `releases/current`, and

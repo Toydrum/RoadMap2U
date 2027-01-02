@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -223,6 +224,60 @@ test('every AWS workflow pins the account and validates STS before SSM or public
       `${path} must validate STS before publishing`,
     );
   }
+});
+
+test('TEST versions use a verified, no-store marker across promotions and rollback', () => {
+  const sha = 'a3'.repeat(20);
+  const version = createHash('sha256').update('qa-v1:' + sha).digest('hex');
+  const body = JSON.stringify({ schema: 1, stage: 'testing', version });
+  const target = 'https://test.roadmap2u.com';
+  const bash = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : 'bash';
+  const runStep = (script, env = {}) =>
+    execFileSync(bash, ['-c', `
+      aws() {
+        [[ "$*" == 's3 cp - s3://fixture/.well-known/qa-release.json --content-type application/json --cache-control no-store --only-show-errors' ]] || exit 21
+        cat
+      }
+      curl() {
+        [[ "$*" == *'https://test.roadmap2u.com/.well-known/qa-release.json' ]] || exit 22
+        printf '%s' "$FIXTURE_RESPONSE"
+      }
+      sleep() { :; }
+      ${script}
+    `], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: 10000,
+      windowsHide: true,
+      env: { ...process.env, STAGE: 'test', SITE_BUCKET: 'fixture', RELEASE_SHA: sha,
+        FRONTEND_URL: target, FIXTURE_RESPONSE: body, ...env },
+    });
+  const scripts = [];
+  for (const workflow of ['promote-aws', 'rollback-aws']) {
+    const source = read(`.github/workflows/${workflow}.yml`);
+    const [withdraw, publish] = ['Withdraw', 'Publish and verify'].map((name) => {
+      const start = source.indexOf(`      - name: ${name} the TEST QA release marker`);
+      assert.ok(start > source.indexOf('test "$CURRENT_BACKEND_RELEASE_SHA"'));
+      const step = source.slice(start, source.indexOf('\n      - name:', start + 1));
+      assert.ok(step.includes("if: ${{ inputs.stage == 'test' }}"));
+      return step.split('        run: |\n')[1].replace(/^          /gm, '');
+    });
+    assert.ok(source.indexOf('Withdraw the TEST') < source.indexOf('bash tools/publish-aws-site.sh'));
+    assert.ok(source.indexOf('Publish and verify the TEST') > source.indexOf('node tools/smoke-frontend.mjs'));
+    assert.ok(source.indexOf('Publish and verify the TEST') < source.indexOf('aws ssm put-parameter'));
+    scripts.push([withdraw, publish]);
+  }
+  assert.deepEqual(scripts[0], scripts[1]);
+  const [withdraw, publish] = scripts[0];
+  assert.equal(runStep(withdraw, { FIXTURE_RESPONSE: '{}' }), '{}');
+  assert.equal(runStep(publish), body);
+  for (const script of scripts[0]) {
+    for (const invalid of [{ STAGE: 'prod' }, { STAGE: 'dev' }, { FRONTEND_URL: 'https://example.invalid' }, { RELEASE_SHA: 'main' }]) {
+      assert.throws(() => runStep(script, invalid), (error) => error.stdout === '' && error.status !== 0);
+    }
+    assert.throws(() => runStep(script, { FIXTURE_RESPONSE: 'stale' }), /Could not confirm/);
+  }
+  assert.doesNotMatch(read('.github/workflows/deploy-aws-dev.yml'), /qa-release\.json/);
 });
 
 test('AWS publication preserves release entrypoints, uploads index last, and invalidates only mutable paths', () => {
